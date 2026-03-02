@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cliente WebSocket C</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #121212; color: #e0e0e0; display: flex; flex-direction: column; align-items: center; padding: 20px; }
+        .container { width: 100%; max-width: 600px; background: #1e1e1e; padding: 20px; border-radius: 8px; box-shadow: 0 4px 15px rgba(0,0,0,0.5); }
+        h2 { border-bottom: 2px solid #333; padding-bottom: 10px; color: #00adb5; }
+        #status { font-weight: bold; margin-bottom: 15px; }
+        .online { color: #4caf50; }
+        .offline { color: #f44336; }
+        #log { background: #000; color: #0f0; font-family: 'Courier New', monospace; height: 300px; overflow-y: auto; padding: 10px; border-radius: 4px; border: 1px solid #333; margin-bottom: 15px; }
+        .input-area { display: flex; gap: 10px; }
+        input { flex: 1; padding: 10px; border-radius: 4px; border: 1px solid #333; background: #252525; color: white; }
+        button { padding: 10px 20px; border: none; border-radius: 4px; background: #00adb5; color: white; cursor: pointer; font-weight: bold; }
+        button:hover { background: #007d82; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>WebSocket C (libwebsockets)</h2>
+    <div id="status">Estado: <span id="statusText" class="offline">Desconectado</span></div>
+    
+    <div id="log"></div>
+
+    <div class="input-area">
+        <input type="text" id="messageInput" placeholder="Escribe un mensaje para el servidor C..." onkeypress="if(event.key==='Enter') sendMessage()">
+        <button onclick="sendMessage()">Enviar</button>
+    </div>
+</div>
+
+<script>
+    const logElement = document.getElementById('log');
+    const statusText = document.getElementById('statusText');
+    const input = document.getElementById('messageInput');
+
+    // IMPORTANTE: El segundo parámetro 'my-protocol' debe ser igual al del array protocols en C
+    const socket = new WebSocket('ws://localhost:8080', 'my-protocol');
+
+    function addLog(msg, type = 'info') {
+        const div = document.createElement('div');
+        const time = new Date().toLocaleTimeString();
+        div.style.color = type === 'sent' ? '#00adb5' : (type === 'error' ? '#f44336' : '#0f0');
+        div.textContent = `[${time}] ${msg}`;
+        logElement.appendChild(div);
+        logElement.scrollTop = logElement.scrollHeight;
+    }
+
+    socket.onopen = () => {
+        statusText.textContent = "Conectado";
+        statusText.className = "online";
+        addLog("Conexión establecida con éxito.");
+    };
+
+    socket.onmessage = (event) => {
+        addLog("RECIBIDO: " + event.data, 'received');
+    };
+
+    socket.onclose = () => {
+        statusText.textContent = "Desconectado";
+        statusText.className = "offline";
+        addLog("Conexión cerrada por el servidor.", 'error');
+    };
+
+    socket.onerror = (error) => {
+        addLog("Error en el WebSocket.", 'error');
+    };
+
+    function sendMessage() {
+        const val = input.value;
+        if (val && socket.readyState === WebSocket.OPEN) {
+            socket.send(val);
+            addLog("ENVIADO: " + val, 'sent');
+            input.value = '';
+        }
+    }
+</script>
+
+</body>
+</html>
